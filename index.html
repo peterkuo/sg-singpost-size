@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="SingPost Size & Rate Calc — offline Singapore domestic mail, Tracked Letterbox, and Speedpost Standard tier calculator (2026 rates).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SingPost Size & Rate Calc">
+  <meta property="og:description" content="Check SingPost 2026 domestic Standard Mail, Tracked Letterbox, and Speedpost Standard parcel size and weight tiers offline.">
+  <title>SingPost Size &amp; Rate Calc</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2"/>
+            <path d="M3 8l9 5 9-5"/>
+          </svg>
+          <strong id="appTitle">SingPost Size &amp; Rate Calc</strong>
+          <span class="region-badge" data-text="regionBadge">SG Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span id="heroLabel" class="label" data-text="heroLabel">Best qualifying domestic option</span>
+        <span id="statusPill" class="status-pill" data-status="untracked">Untracked</span>
+      </div>
+      <div class="hero-metric">
+        <output id="heroPrice" class="num" dir="ltr">S$0.62</output>
+        <div class="hero-tier-meta">
+          <strong id="heroTierName">Standard Regular</strong>
+          <span id="heroTierSpec" class="sub-metric num" dir="ltr">240 × 162 × 6 mm · ≤ 500 g</span>
+        </div>
+      </div>
+      <div class="hero-foot">
+        <span id="sortedDimsText" class="muted num"></span>
+        <span id="girthText" class="muted num" dir="ltr"></span>
+      </div>
+      <p id="minSizeAlert" class="inline-alert" hidden></p>
+
+      <div class="gauge-box">
+        <div class="gauge-head">
+          <span class="label" data-text="gaugeTitle">Slot &amp; limit fit</span>
+          <span id="gaugeFitText" class="muted"></span>
+        </div>
+        <svg id="slotGaugeSvg" viewBox="0 0 600 96" role="img" aria-label="Dimension and weight fit gauge"></svg>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="toolbar-row">
+        <div class="presets-wrap">
+          <span class="label" data-text="presetsLabel">Common sizes</span>
+          <div class="preset-row" role="group">
+            <button type="button" class="pill-sm" data-preset="dl" data-text="presetDl">DL / C5</button>
+            <button type="button" class="pill-sm" data-preset="c4" data-text="presetC4">C4 Doc</button>
+            <button type="button" class="pill-sm" data-preset="smallBox" data-text="presetSmallBox">Letterbox Pkg</button>
+            <button type="button" class="pill-sm" data-preset="mediumBox" data-text="presetMediumBox">Speedpost Box</button>
+          </div>
+        </div>
+        <div class="toggles-wrap">
+          <button id="unitToggle" type="button" class="toggle-btn" aria-pressed="false">
+            <span class="toggle-k" data-text="unitModeLabel">Units</span>
+            <strong id="unitValue" class="num" dir="ltr">mm · g</strong>
+          </button>
+          <button id="trackedToggle" type="button" class="toggle-btn" aria-pressed="false">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z"/>
+              <circle cx="12" cy="11" r="2"/>
+            </svg>
+            <span data-text="trackedOnlyLabel">Tracked only</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="dim-grid">
+        <div class="field">
+          <label id="lenLabel" for="lenInput" class="label">Length (mm)</label>
+          <div class="stepper">
+            <button id="lenDown" type="button" aria-label="-10">−10</button>
+            <input id="lenInput" type="number" inputmode="decimal" min="1" max="3000" step="1" value="220">
+            <button id="lenUp" type="button" aria-label="+10">+10</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="widLabel" for="widInput" class="label">Width (mm)</label>
+          <div class="stepper">
+            <button id="widDown" type="button" aria-label="-10">−10</button>
+            <input id="widInput" type="number" inputmode="decimal" min="1" max="3000" step="1" value="110">
+            <button id="widUp" type="button" aria-label="+10">+10</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="thkLabel" for="thkInput" class="label">Thickness (mm)</label>
+          <div class="stepper">
+            <button id="thkDown" type="button" aria-label="-1">−1</button>
+            <input id="thkInput" type="number" inputmode="decimal" min="0.1" max="3000" step="1" value="3">
+            <button id="thkUp" type="button" aria-label="+1">+1</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="wgtLabel" for="wgtInput" class="label">Weight (g)</label>
+          <div class="stepper">
+            <button id="wgtDown" type="button" aria-label="-50">−50</button>
+            <input id="wgtInput" type="number" inputmode="decimal" min="1" max="100000" step="10" value="40">
+            <button id="wgtUp" type="button" aria-label="+50">+50</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card ladder-card">
+      <div class="ladder-head">
+        <h2 class="ladder-title" data-text="ladderTitle">All 2026 Domestic Tiers</h2>
+      </div>
+      <div id="tierList" class="tier-list" role="list"></div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Official Rates</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="share-top-btn" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Official Rates (SG)</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="sg-singpost-size.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sg-singpost-size&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
