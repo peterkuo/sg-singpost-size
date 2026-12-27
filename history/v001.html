@@ -1,0 +1,1836 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="SingPost Size & Rate Calc — offline Singapore domestic mail, Tracked Letterbox, and Speedpost Standard tier calculator (2026 rates).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SingPost Size & Rate Calc">
+  <meta property="og:description" content="Check SingPost 2026 domestic Standard Mail, Tracked Letterbox, and Speedpost Standard parcel size and weight tiers offline.">
+  <title>SingPost Size &amp; Rate Calc</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #242c27;
+  --muted: #5a655d;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 46rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.brand-ico {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.title-row strong {
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.2rem, 110px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink);
+}
+.status-pill[data-status="tracked"] { background: var(--accent-soft); color: var(--accent) }
+.status-pill[data-status="untracked"] { background: var(--soft); color: var(--muted) }
+.status-pill[data-status="over"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+#heroPrice {
+  font-size: clamp(2.1rem, 7vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--ink);
+}
+
+.hero-tier-meta {
+  display: grid;
+  gap: 2px;
+}
+
+#heroTierName {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.sub-metric {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.82rem }
+
+.inline-alert {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.inline-alert[hidden] { display: none }
+
+.gauge-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.gauge-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#slotGaugeSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.presets-wrap {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.preset-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 11px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.toggles-wrap {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.toggle-k {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.toggle-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.toggle-btn[aria-pressed="true"] .toggle-k {
+  color: #e6eee9;
+}
+
+.dim-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--soft);
+  padding: 8px 9px;
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+.ladder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ladder-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.tier-list {
+  display: grid;
+  gap: 7px;
+}
+
+.tier-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.tier-row.is-recommended {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.tier-row.is-fail {
+  opacity: 0.82;
+}
+
+.tier-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tier-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tier-name-line strong {
+  font-size: 0.92rem;
+}
+
+.tier-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.tier-tag.tracked {
+  color: var(--accent);
+  border-color: #b7cfc3;
+}
+
+.tier-limit {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.tier-right {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: end;
+}
+
+.tier-price {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.tier-status {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.tier-status.ok { color: var(--accent) }
+.tier-status.fail { color: var(--danger) }
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 560px) {
+  .dim-grid { grid-template-columns: 1fr }
+  .tier-row { padding: 9px 10px }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.share-top-btn {
+  width: 100%;
+  margin-top: 12px;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid #b7cfc3;
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2"/>
+            <path d="M3 8l9 5 9-5"/>
+          </svg>
+          <strong id="appTitle">SingPost Size &amp; Rate Calc</strong>
+          <span class="region-badge" data-text="regionBadge">SG Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span id="heroLabel" class="label" data-text="heroLabel">Best qualifying domestic option</span>
+        <span id="statusPill" class="status-pill" data-status="untracked">Untracked</span>
+      </div>
+      <div class="hero-metric">
+        <output id="heroPrice" class="num" dir="ltr">S$0.62</output>
+        <div class="hero-tier-meta">
+          <strong id="heroTierName">Standard Regular</strong>
+          <span id="heroTierSpec" class="sub-metric num" dir="ltr">240 × 162 × 6 mm · ≤ 500 g</span>
+        </div>
+      </div>
+      <div class="hero-foot">
+        <span id="sortedDimsText" class="muted num"></span>
+        <span id="girthText" class="muted num" dir="ltr"></span>
+      </div>
+      <p id="minSizeAlert" class="inline-alert" hidden></p>
+
+      <div class="gauge-box">
+        <div class="gauge-head">
+          <span class="label" data-text="gaugeTitle">Slot &amp; limit fit</span>
+          <span id="gaugeFitText" class="muted"></span>
+        </div>
+        <svg id="slotGaugeSvg" viewBox="0 0 600 96" role="img" aria-label="Dimension and weight fit gauge"></svg>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="toolbar-row">
+        <div class="presets-wrap">
+          <span class="label" data-text="presetsLabel">Common sizes</span>
+          <div class="preset-row" role="group">
+            <button type="button" class="pill-sm" data-preset="dl" data-text="presetDl">DL / C5</button>
+            <button type="button" class="pill-sm" data-preset="c4" data-text="presetC4">C4 Doc</button>
+            <button type="button" class="pill-sm" data-preset="smallBox" data-text="presetSmallBox">Letterbox Pkg</button>
+            <button type="button" class="pill-sm" data-preset="mediumBox" data-text="presetMediumBox">Speedpost Box</button>
+          </div>
+        </div>
+        <div class="toggles-wrap">
+          <button id="unitToggle" type="button" class="toggle-btn" aria-pressed="false">
+            <span class="toggle-k" data-text="unitModeLabel">Units</span>
+            <strong id="unitValue" class="num" dir="ltr">mm · g</strong>
+          </button>
+          <button id="trackedToggle" type="button" class="toggle-btn" aria-pressed="false">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z"/>
+              <circle cx="12" cy="11" r="2"/>
+            </svg>
+            <span data-text="trackedOnlyLabel">Tracked only</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="dim-grid">
+        <div class="field">
+          <label id="lenLabel" for="lenInput" class="label">Length (mm)</label>
+          <div class="stepper">
+            <button id="lenDown" type="button" aria-label="-10">−10</button>
+            <input id="lenInput" type="number" inputmode="decimal" min="1" max="3000" step="1" value="220">
+            <button id="lenUp" type="button" aria-label="+10">+10</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="widLabel" for="widInput" class="label">Width (mm)</label>
+          <div class="stepper">
+            <button id="widDown" type="button" aria-label="-10">−10</button>
+            <input id="widInput" type="number" inputmode="decimal" min="1" max="3000" step="1" value="110">
+            <button id="widUp" type="button" aria-label="+10">+10</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="thkLabel" for="thkInput" class="label">Thickness (mm)</label>
+          <div class="stepper">
+            <button id="thkDown" type="button" aria-label="-1">−1</button>
+            <input id="thkInput" type="number" inputmode="decimal" min="0.1" max="3000" step="1" value="3">
+            <button id="thkUp" type="button" aria-label="+1">+1</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="wgtLabel" for="wgtInput" class="label">Weight (g)</label>
+          <div class="stepper">
+            <button id="wgtDown" type="button" aria-label="-50">−50</button>
+            <input id="wgtInput" type="number" inputmode="decimal" min="1" max="100000" step="10" value="40">
+            <button id="wgtUp" type="button" aria-label="+50">+50</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card ladder-card">
+      <div class="ladder-head">
+        <h2 class="ladder-title" data-text="ladderTitle">All 2026 Domestic Tiers</h2>
+      </div>
+      <div id="tierList" class="tier-list" role="list"></div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Official Rates</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="share-top-btn" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Official Rates (SG)</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sg-singpost-size&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Singapore-specific app: UI supports English (en) + Simplified Chinese (zh-CN).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "SingPost Size & Rate Calc",
+    "shortTitle": "SingPost Calc",
+    "regionBadge": "SG Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Official Rates",
+    "close": "Close",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "heroLabel": "Best qualifying domestic option",
+    "heroLabelTracked": "Best tracked domestic option",
+    "statusTracked": "Tracked",
+    "statusUntracked": "Untracked",
+    "statusOverLimit": "Exceeds limit",
+    "outOfLimitTitle": "Exceeds Speedpost limit",
+    "outOfLimitSpec": "Max 30 kg · L ≤ 1,500 mm · L+2W+2H ≤ 3,000 mm",
+    "deliveryLetterbox": "Letterbox delivery",
+    "deliveryDoorstep": "Doorstep / POPStation",
+    "sortedDims": "Sorted L × W × T: {l} × {w} × {t} mm · {wgt}",
+    "girthReadout": "L + 2W + 2H = {g} mm",
+    "belowMinNote": "Below Basic Mail min (140 × 90 × 0.2 mm). Use a standard envelope or Tracked Letterbox.",
+    "presetsLabel": "Common sizes",
+    "presetDl": "DL / C5",
+    "presetC4": "C4 Doc",
+    "presetSmallBox": "Letterbox Pkg",
+    "presetMediumBox": "Speedpost Box",
+    "unitModeLabel": "Units",
+    "unitMmg": "mm · g",
+    "unitCmkg": "cm · kg",
+    "trackedOnlyLabel": "Tracked only",
+    "lengthLabelMm": "Length (mm)",
+    "widthLabelMm": "Width (mm)",
+    "thicknessLabelMm": "Thickness (mm)",
+    "weightLabelG": "Weight (g)",
+    "lengthLabelCm": "Length (cm)",
+    "widthLabelCm": "Width (cm)",
+    "thicknessLabelCm": "Thickness (cm)",
+    "weightLabelKg": "Weight (kg)",
+    "gaugeTitle": "Slot & limit fit",
+    "gaugeFit": "Fits inside {tier} limit",
+    "gaugeSlotThickness": "Thickness {val} / {max} mm",
+    "gaugeGirth": "L+2W+2H {val} / {max} mm",
+    "gaugeWeight": "Weight {val} / {max}",
+    "ladderTitle": "All 2026 Domestic Tiers",
+    "tierStandardRegular": "Standard Regular",
+    "tierStandardLarge": "Standard Large",
+    "tierTrackedLetterbox": "Tracked Letterbox",
+    "tierSpeedpostStandard": "Speedpost Standard",
+    "tierSpeedpostBulky": "Speedpost Bulky",
+    "limitStandardRegular": "240 × 162 × 6 mm · ≤ 500 g",
+    "limitStandardLarge": "324 × 229 × 14 mm · ≤ 500 g",
+    "limitTrackedLetterbox": "324 × 229 × 65 mm · ≤ 2 kg",
+    "limitSpeedpostStandard": "600 × 400 × 300 mm · ≤ 30 kg",
+    "limitSpeedpostBulky": "L ≤ 1.5 m · L+2W+2H ≤ 3 m · ≤ 30 kg",
+    "badgeRecommended": "Best fit",
+    "badgeFits": "Fits",
+    "failThickness": "+{v} mm too thick",
+    "failWidth": "+{v} mm too wide",
+    "failLength": "+{v} mm too long",
+    "failGirth": "+{v} mm girth over",
+    "failWeight": "+{v} over weight",
+    "failBelowMin": "Below 140×90×0.2 mm",
+    "marginNote": "{t} mm slot & {w} left",
+    "marginBulkyNote": "{g} mm girth & {w} left",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only — not official SingPost billing or legal advice. Based on 2025–2026 SingPost domestic rates (eff. 1 Jan 2026, incl. GST).",
+    "regionHeading": "Applicable Region & Official Rates (SG)",
+    "regionNotice": "Designed strictly for Singapore (SG) domestic SingPost deliveries. Rates reflect SingPost 2025–2026 official tariffs (including the 1 Jan 2026 Basic Mail revision: Standard Regular S$0.62, Standard Large S$0.90; Tracked Letterbox S$2.00; Speedpost Standard S$6.20; Speedpost Bulky S$12.30, all inclusive of prevailing GST). Always verify fragile, prohibited, or volumetric surcharges at a SingPost counter or official website. Calculations run 100% offline on your device.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "SingPost Domestic Rate Estimate (SG)\nSorted Size: {l} × {w} × {t} mm · Weight: {wgt}\nRecommended: {tier} ({price}, {delivery}, {track})\nDisclaimer: Local estimate only (2026 SingPost rates)."
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "新加坡邮政尺寸与邮资试算",
+    "shortTitle": "SingPost 邮资试算",
+    "regionBadge": "仅限 SG",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明与官方费率",
+    "close": "关闭",
+    "share": "分享",
+    "shareCopied": "已复制链接。",
+    "shareFailed": "无法分享或复制链接。",
+    "heroLabel": "最划算适用本地邮寄档位",
+    "heroLabelTracked": "最划算可追踪本地档位",
+    "statusTracked": "含追踪",
+    "statusUntracked": "无追踪",
+    "statusOverLimit": "超出上限",
+    "outOfLimitTitle": "超出 Speedpost 尺寸或重量上限",
+    "outOfLimitSpec": "限重 30 kg · 最长边 ≤ 1,500 mm · 长+2宽+2高 ≤ 3,000 mm",
+    "deliveryLetterbox": "信箱投递",
+    "deliveryDoorstep": "上门派送 / POPStation",
+    "sortedDims": "自动排序 长×宽×厚：{l} × {w} × {t} mm · {wgt}",
+    "girthReadout": "长 + 2宽 + 2高 = {g} mm",
+    "belowMinNote": "小于普通信件最小尺寸（140 × 90 × 0.2 mm），建议改用标准信封或挂号信箱包裹。",
+    "presetsLabel": "常见规格",
+    "presetDl": "DL / C5 信封",
+    "presetC4": "C4 文件袋",
+    "presetSmallBox": "信箱小包裹",
+    "presetMediumBox": "快递纸箱",
+    "unitModeLabel": "单位",
+    "unitMmg": "mm · g",
+    "unitCmkg": "cm · kg",
+    "trackedOnlyLabel": "仅看可追踪",
+    "lengthLabelMm": "长度 (mm)",
+    "widthLabelMm": "宽度 (mm)",
+    "thicknessLabelMm": "厚度 / 高度 (mm)",
+    "weightLabelG": "重量 (g)",
+    "lengthLabelCm": "长度 (cm)",
+    "widthLabelCm": "宽度 (cm)",
+    "thicknessLabelCm": "厚度 / 高度 (cm)",
+    "weightLabelKg": "重量 (kg)",
+    "gaugeTitle": "投递口与限重匹配",
+    "gaugeFit": "符合「{tier}」规格上限",
+    "gaugeSlotThickness": "厚度 {val} / {max} mm",
+    "gaugeGirth": "周长+长 {val} / {max} mm",
+    "gaugeWeight": "重量 {val} / {max}",
+    "ladderTitle": "2026 年本地邮资全档位对比",
+    "tierStandardRegular": "标准普通信件",
+    "tierStandardLarge": "标准大型信件",
+    "tierTrackedLetterbox": "可追踪信箱包裹",
+    "tierSpeedpostStandard": "Speedpost 标准包裹",
+    "tierSpeedpostBulky": "Speedpost 大件包裹",
+    "limitStandardRegular": "240 × 162 × 6 mm · ≤ 500 g",
+    "limitStandardLarge": "324 × 229 × 14 mm · ≤ 500 g",
+    "limitTrackedLetterbox": "324 × 229 × 65 mm · ≤ 2 kg",
+    "limitSpeedpostStandard": "600 × 400 × 300 mm · ≤ 30 kg",
+    "limitSpeedpostBulky": "最长 ≤ 1.5 m · 周长+长 ≤ 3 m · ≤ 30 kg",
+    "badgeRecommended": "最推荐",
+    "badgeFits": "符合",
+    "failThickness": "厚出 {v} mm",
+    "failWidth": "宽出 {v} mm",
+    "failLength": "长出 {v} mm",
+    "failGirth": "围长超出 {v} mm",
+    "failWeight": "超重 {v}",
+    "failBelowMin": "小于 140×90×0.2 mm",
+    "marginNote": "厚度余 {t} mm · 限重余 {w}",
+    "marginBulkyNote": "围长余 {g} mm · 限重余 {w}",
+    "copySummary": "复制结果",
+    "reset": "重置",
+    "copied": "已复制试算摘要。",
+    "copyFallback": "复制失败，请长按页面文字手动复制。",
+    "resetDone": "已重置尺寸与重量。",
+    "undo": "撤销",
+    "disclaimerShort": "仅供本机试算参考，非官方结算或法律／税务意见。依据 SingPost 2025–2026 年本地资费标准（2026 年 1 月 1 日起生效，含 GST）。",
+    "regionHeading": "适用地区与官方费率依据（新加坡 SG）",
+    "regionNotice": "本工具专用于新加坡（SG）境内 SingPost 本地邮寄试算。费率依据 SingPost 2025–2026 官方资费（含 2026 年 1 月 1 日生效的普通邮件调价：标准普通信件 S$0.62、标准大型信件 S$0.90；可追踪信箱包裹 S$2.00；Speedpost 标准包裹 S$6.20；Speedpost 大件 S$12.30，均含现行消费税 GST）。实际寄件若涉及易碎品、禁寄品或特殊包装，请以 SingPost 柜台或官网为准。所有计算均在本地离线完成，不上传任何数据。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "summaryTemplate": "新加坡邮政（SingPost）本地邮资试算\n排序尺寸：{l} × {w} × {t} mm · 重量：{wgt}\n建议档位：{tier}（{price} · {delivery} · {track}）\n声明：仅供本机参考（2026 SingPost 官方费率）。"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant') || parts.some(part => ['tw', 'hk', 'mo'].includes(part))) return;
+    if (parts.includes('hans') || parts.some(part => ['cn', 'sg'].includes(part)) || parts.length === 0) return 'zh-CN';
+    return;
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// SingPost Domestic Mail & Parcel Tiers (Singapore, effective 1 January 2026, incl. GST)
+// Sources: SingPost Postage Rates & Speedpost Standard Domestic Guidelines (2025-2026)
+const SINGPOST_MIN_BASIC_MAIL = Object.freeze({
+  lengthMm: 140,
+  widthMm: 90,
+  thicknessMm: 0.2
+});
+
+const SINGPOST_REGISTERED_ADDON_CENTS = 616; // +S$6.16 optional Registered Service for Basic Mail
+
+const SINGPOST_TIERS = Object.freeze([
+  {
+    id: 'standard-regular',
+    category: 'mail',
+    delivery: 'letterbox',
+    tracked: false,
+    maxDimsMm: [240, 162, 6],
+    minDimsMm: [140, 90, 0.2],
+    maxWeightG: 500,
+    rateCents: 62
+  },
+  {
+    id: 'standard-large',
+    category: 'mail',
+    delivery: 'letterbox',
+    tracked: false,
+    maxDimsMm: [324, 229, 14],
+    minDimsMm: [140, 90, 0.2],
+    maxWeightG: 500,
+    rateCents: 90
+  },
+  {
+    id: 'tracked-letterbox',
+    category: 'package',
+    delivery: 'letterbox',
+    tracked: true,
+    maxDimsMm: [324, 229, 65],
+    minDimsMm: null,
+    maxWeightG: 2000,
+    rateCents: 200
+  },
+  {
+    id: 'speedpost-standard',
+    category: 'parcel',
+    delivery: 'doorstep',
+    tracked: true,
+    maxDimsMm: [600, 400, 300],
+    minDimsMm: null,
+    maxWeightG: 30000,
+    rateCents: 620
+  },
+  {
+    id: 'speedpost-bulky',
+    category: 'parcel',
+    delivery: 'doorstep',
+    tracked: true,
+    maxDimsMm: null,
+    maxLengthMm: 1500,
+    maxLinearMm: 3000, // L + 2W + 2H <= 3000 mm (3 m)
+    minDimsMm: null,
+    maxWeightG: 30000,
+    rateCents: 1230
+  }
+]);
+
+const SINGPOST_PRESETS = Object.freeze({
+  dl: Object.freeze({ lengthMm: 220, widthMm: 110, thicknessMm: 3, weightG: 40 }),
+  c4: Object.freeze({ lengthMm: 320, widthMm: 225, thicknessMm: 8, weightG: 180 }),
+  smallBox: Object.freeze({ lengthMm: 250, widthMm: 180, thicknessMm: 50, weightG: 450 }),
+  mediumBox: Object.freeze({ lengthMm: 380, widthMm: 280, thicknessMm: 180, weightG: 2400 })
+});
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function round1(n) {
+  return Math.round(n * 10) / 10;
+}
+
+function normalizeParcelInput(raw = {}) {
+  const lengthMm = round1(clampNumber(raw.lengthMm, 1, 3000, 220));
+  const widthMm = round1(clampNumber(raw.widthMm, 1, 3000, 110));
+  const thicknessMm = round1(clampNumber(raw.thicknessMm, 0.1, 3000, 3));
+  const weightG = Math.round(clampNumber(raw.weightG, 1, 100000, 40));
+  const requireTracked = Boolean(raw.requireTracked);
+  const unitMode = raw.unitMode === 'cmkg' ? 'cmkg' : 'mmg';
+  return { lengthMm, widthMm, thicknessMm, weightG, requireTracked, unitMode };
+}
+
+function sortDimensions(lengthMm, widthMm, thicknessMm) {
+  return [lengthMm, widthMm, thicknessMm].sort((a, b) => b - a);
+}
+
+function formatSGD(cents) {
+  return 'S$' + (cents / 100).toFixed(2);
+}
+
+function evaluateTier(tier, sortedDims, weightG) {
+  const [L, W, T] = sortedDims;
+  const linearMm = round1(L + 2 * W + 2 * T);
+  const reasons = [];
+
+  const overWeightG = Math.max(0, weightG - tier.maxWeightG);
+  if (overWeightG > 0) {
+    reasons.push({ code: 'weight', excess: overWeightG, limit: tier.maxWeightG });
+  }
+
+  let belowMin = false;
+  if (tier.minDimsMm) {
+    const [minL, minW, minT] = tier.minDimsMm;
+    if (L < minL || W < minW || T < minT) {
+      belowMin = true;
+      reasons.push({ code: 'belowMin', dims: [L, W, T], minDims: tier.minDimsMm });
+    }
+  }
+
+  let overThicknessMm = 0;
+  let overWidthMm = 0;
+  let overLengthMm = 0;
+  let overLinearMm = 0;
+
+  if (tier.maxDimsMm) {
+    const [maxL, maxW, maxT] = tier.maxDimsMm;
+    if (T > maxT) {
+      overThicknessMm = round1(T - maxT);
+      reasons.push({ code: 'thickness', excess: overThicknessMm, limit: maxT });
+    }
+    if (W > maxW) {
+      overWidthMm = round1(W - maxW);
+      reasons.push({ code: 'width', excess: overWidthMm, limit: maxW });
+    }
+    if (L > maxL) {
+      overLengthMm = round1(L - maxL);
+      reasons.push({ code: 'length', excess: overLengthMm, limit: maxL });
+    }
+  } else {
+    if (L > tier.maxLengthMm) {
+      overLengthMm = round1(L - tier.maxLengthMm);
+      reasons.push({ code: 'length', excess: overLengthMm, limit: tier.maxLengthMm });
+    }
+    if (linearMm > tier.maxLinearMm) {
+      overLinearMm = round1(linearMm - tier.maxLinearMm);
+      reasons.push({ code: 'girth', excess: overLinearMm, limit: tier.maxLinearMm });
+    }
+  }
+
+  const fits = reasons.length === 0;
+  const margins = tier.maxDimsMm
+    ? {
+        lengthMm: round1(tier.maxDimsMm[0] - L),
+        widthMm: round1(tier.maxDimsMm[1] - W),
+        thicknessMm: round1(tier.maxDimsMm[2] - T),
+        weightG: tier.maxWeightG - weightG,
+        linearMm: null
+      }
+    : {
+        lengthMm: round1(tier.maxLengthMm - L),
+        widthMm: null,
+        thicknessMm: null,
+        weightG: tier.maxWeightG - weightG,
+        linearMm: round1(tier.maxLinearMm - linearMm)
+      };
+
+  return {
+    tier,
+    fits,
+    belowMin,
+    reasons,
+    primaryReason: reasons[0] || null,
+    margins,
+    linearMm
+  };
+}
+
+function calculateSingPost(rawInput = {}) {
+  const input = normalizeParcelInput(rawInput);
+  const sortedDims = sortDimensions(input.lengthMm, input.widthMm, input.thicknessMm);
+  const [L, W, T] = sortedDims;
+  const linearMm = round1(L + 2 * W + 2 * T);
+
+  const belowMinBasicMail =
+    L < SINGPOST_MIN_BASIC_MAIL.lengthMm ||
+    W < SINGPOST_MIN_BASIC_MAIL.widthMm ||
+    T < SINGPOST_MIN_BASIC_MAIL.thicknessMm;
+
+  const evaluations = SINGPOST_TIERS.map(tier => evaluateTier(tier, sortedDims, input.weightG));
+  const cheapestOverall = evaluations.find(e => e.fits) || null;
+  const cheapestTracked = evaluations.find(e => e.fits && e.tier.tracked) || null;
+  const recommended = input.requireTracked ? cheapestTracked : cheapestOverall;
+
+  return {
+    input,
+    sortedDims,
+    linearMm,
+    belowMinBasicMail,
+    evaluations,
+    cheapestOverall,
+    cheapestTracked,
+    recommended,
+    registeredFallbackCents: cheapestOverall && !cheapestOverall.tier.tracked
+      ? cheapestOverall.tier.rateCents + SINGPOST_REGISTERED_ADDON_CENTS
+      : null
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    SINGPOST_MIN_BASIC_MAIL,
+    SINGPOST_REGISTERED_ADDON_CENTS,
+    SINGPOST_TIERS,
+    SINGPOST_PRESETS,
+    normalizeParcelInput,
+    sortDimensions,
+    formatSGD,
+    evaluateTier,
+    calculateSingPost
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'sg-singpost-size.language';
+const stateKey = 'sg-singpost-size.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  lengthMm: 220,
+  widthMm: 110,
+  thicknessMm: 3,
+  weightG: 40,
+  requireTracked: false,
+  unitMode: 'mmg'
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:sg-singpost-size:v001:' + stateKey);
+    if (!raw) return normalizeParcelInput(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeParcelInput(DEFAULT_STATE);
+    return normalizeParcelInput(parsed);
+  } catch {
+    return normalizeParcelInput(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:sg-singpost-size:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:sg-singpost-size:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatWeight(grams) {
+  if (grams >= 1000) {
+    const kg = grams / 1000;
+    return (Number.isInteger(kg) ? String(kg) : kg.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')) + ' kg';
+  }
+  return Math.round(grams) + ' g';
+}
+
+function tierInfo(tierId, t) {
+  const map = {
+    'standard-regular': { name: t.tierStandardRegular, limit: t.limitStandardRegular },
+    'standard-large': { name: t.tierStandardLarge, limit: t.limitStandardLarge },
+    'tracked-letterbox': { name: t.tierTrackedLetterbox, limit: t.limitTrackedLetterbox },
+    'speedpost-standard': { name: t.tierSpeedpostStandard, limit: t.limitSpeedpostStandard },
+    'speedpost-bulky': { name: t.tierSpeedpostBulky, limit: t.limitSpeedpostBulky }
+  };
+  return map[tierId];
+}
+
+function formatReason(reason, t) {
+  if (!reason) return '';
+  switch (reason.code) {
+    case 'thickness': return t.failThickness.replace('{v}', String(reason.excess));
+    case 'width': return t.failWidth.replace('{v}', String(reason.excess));
+    case 'length': return t.failLength.replace('{v}', String(reason.excess));
+    case 'girth': return t.failGirth.replace('{v}', String(reason.excess));
+    case 'weight': return t.failWeight.replace('{v}', formatWeight(reason.excess));
+    case 'belowMin': return t.failBelowMin;
+    default: return '';
+  }
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderGauge(result, t) {
+  const svg = el('slotGaugeSvg');
+  if (!svg) return;
+  const [, , T] = result.sortedDims;
+  const rec = result.recommended;
+  const nodes = [];
+
+  // Bar 1: Thickness slot (or Girth for Bulky)
+  const barX = 10;
+  const barW = 580;
+  const isBulky = rec && rec.tier.id === 'speedpost-bulky';
+
+  let ratio1 = 1;
+  let label1 = '';
+  let color1 = '#a63429';
+  if (isBulky) {
+    ratio1 = Math.min(1, result.linearMm / 3000);
+    label1 = t.gaugeGirth.replace('{val}', String(result.linearMm)).replace('{max}', '3000');
+    color1 = '#2f5746';
+  } else {
+    const maxT = rec ? rec.tier.maxDimsMm[2] : 300;
+    ratio1 = Math.min(1, T / maxT);
+    label1 = t.gaugeSlotThickness.replace('{val}', String(T)).replace('{max}', String(maxT));
+    color1 = rec ? (ratio1 > 0.9 ? '#9a5b13' : '#2f5746') : '#a63429';
+  }
+
+  nodes.push(svgEl('text', { x: barX, y: 16, fill: '#242c27', 'font-size': 12, 'font-weight': 600 }, label1));
+  nodes.push(svgEl('rect', { x: barX, y: 24, width: barW, height: 14, rx: 7, fill: '#e2e0d5' }));
+  nodes.push(svgEl('rect', { x: barX, y: 24, width: Math.max(6, Math.round(barW * ratio1)), height: 14, rx: 7, fill: color1 }));
+
+  // Bar 2: Weight limit
+  const maxW = rec ? rec.tier.maxWeightG : 30000;
+  const ratio2 = Math.min(1, result.input.weightG / maxW);
+  const color2 = rec ? (ratio2 > 0.9 ? '#9a5b13' : '#2f5746') : '#a63429';
+  const label2 = t.gaugeWeight
+    .replace('{val}', formatWeight(result.input.weightG))
+    .replace('{max}', formatWeight(maxW));
+
+  nodes.push(svgEl('text', { x: barX, y: 62, fill: '#242c27', 'font-size': 12, 'font-weight': 600 }, label2));
+  nodes.push(svgEl('rect', { x: barX, y: 70, width: barW, height: 14, rx: 7, fill: '#e2e0d5' }));
+  nodes.push(svgEl('rect', { x: barX, y: 70, width: Math.max(6, Math.round(barW * ratio2)), height: 14, rx: 7, fill: color2 }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function activePresetKey() {
+  for (const [key, p] of Object.entries(SINGPOST_PRESETS)) {
+    if (Math.abs(state.lengthMm - p.lengthMm) < 0.05 &&
+        Math.abs(state.widthMm - p.widthMm) < 0.05 &&
+        Math.abs(state.thicknessMm - p.thicknessMm) < 0.05 &&
+        Math.abs(state.weightG - p.weightG) < 0.5) {
+      return key;
+    }
+  }
+  return null;
+}
+
+function syncUnitInputs() {
+  const isCmKg = state.unitMode === 'cmkg';
+  const t = messages[currentLang()];
+  el('unitValue').textContent = isCmKg ? t.unitCmkg : t.unitMmg;
+  el('unitToggle').setAttribute('aria-pressed', String(isCmKg));
+
+  el('lenLabel').textContent = isCmKg ? t.lengthLabelCm : t.lengthLabelMm;
+  el('widLabel').textContent = isCmKg ? t.widthLabelCm : t.widthLabelMm;
+  el('thkLabel').textContent = isCmKg ? t.thicknessLabelCm : t.thicknessLabelMm;
+  el('wgtLabel').textContent = isCmKg ? t.weightLabelKg : t.weightLabelG;
+
+  el('lenDown').textContent = isCmKg ? '−1' : '−10';
+  el('lenUp').textContent = isCmKg ? '+1' : '+10';
+  el('widDown').textContent = isCmKg ? '−1' : '−10';
+  el('widUp').textContent = isCmKg ? '+1' : '+10';
+  el('thkDown').textContent = isCmKg ? '−0.5' : '−1';
+  el('thkUp').textContent = isCmKg ? '+0.5' : '+1';
+  el('wgtDown').textContent = isCmKg ? '−0.1' : '−50';
+  el('wgtUp').textContent = isCmKg ? '+0.1' : '+50';
+
+  const setInput = (id, val, min, max, step) => {
+    const inp = el(id);
+    inp.min = String(min);
+    inp.max = String(max);
+    inp.step = String(step);
+    if (document.activeElement !== inp) inp.value = String(val);
+  };
+
+  if (isCmKg) {
+    setInput('lenInput', +(state.lengthMm / 10).toFixed(1), 0.1, 300, 0.5);
+    setInput('widInput', +(state.widthMm / 10).toFixed(1), 0.1, 300, 0.5);
+    setInput('thkInput', +(state.thicknessMm / 10).toFixed(2), 0.01, 300, 0.1);
+    setInput('wgtInput', +(state.weightG / 1000).toFixed(3), 0.001, 100, 0.05);
+  } else {
+    setInput('lenInput', state.lengthMm, 1, 3000, 1);
+    setInput('widInput', state.widthMm, 1, 3000, 1);
+    setInput('thkInput', state.thicknessMm, 0.1, 3000, 1);
+    setInput('wgtInput', state.weightG, 1, 100000, 10);
+  }
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const result = calculateSingPost(state);
+  state = result.input;
+
+  // Hero section
+  el('heroLabel').textContent = state.requireTracked ? t.heroLabelTracked : t.heroLabel;
+  const pill = el('statusPill');
+  const rec = result.recommended;
+  if (rec) {
+    const info = tierInfo(rec.tier.id, t);
+    el('heroPrice').textContent = formatSGD(rec.tier.rateCents);
+    el('heroTierName').textContent = info.name;
+    el('heroTierSpec').textContent = info.limit + ' · ' + (rec.tier.delivery === 'letterbox' ? t.deliveryLetterbox : t.deliveryDoorstep);
+    pill.dataset.status = rec.tier.tracked ? 'tracked' : 'untracked';
+    pill.textContent = rec.tier.tracked ? t.statusTracked : t.statusUntracked;
+    el('gaugeFitText').textContent = t.gaugeFit.replace('{tier}', info.name);
+  } else {
+    el('heroPrice').textContent = '—';
+    el('heroTierName').textContent = t.outOfLimitTitle;
+    el('heroTierSpec').textContent = t.outOfLimitSpec;
+    pill.dataset.status = 'over';
+    pill.textContent = t.statusOverLimit;
+    el('gaugeFitText').textContent = t.outOfLimitTitle;
+  }
+
+  const [L, W, T] = result.sortedDims;
+  el('sortedDimsText').textContent = t.sortedDims
+    .replace('{l}', String(L))
+    .replace('{w}', String(W))
+    .replace('{t}', String(T))
+    .replace('{wgt}', formatWeight(state.weightG));
+  el('girthText').textContent = t.girthReadout.replace('{g}', String(result.linearMm));
+
+  const minAlert = el('minSizeAlert');
+  if (result.belowMinBasicMail) {
+    minAlert.hidden = false;
+    minAlert.textContent = t.belowMinNote;
+  } else {
+    minAlert.hidden = true;
+    minAlert.textContent = '';
+  }
+
+  renderGauge(result, t);
+
+  // Presets & toggles
+  const activePreset = activePresetKey();
+  for (const btn of document.querySelectorAll('[data-preset]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.preset === activePreset));
+  }
+  el('trackedToggle').setAttribute('aria-pressed', String(state.requireTracked));
+  syncUnitInputs();
+
+  // Tier ladder
+  const list = el('tierList');
+  const rows = result.evaluations.map(ev => {
+    const info = tierInfo(ev.tier.id, t);
+    const isRec = rec && rec.tier.id === ev.tier.id;
+    const row = document.createElement('div');
+    row.className = 'tier-row' + (isRec ? ' is-recommended' : '') + (ev.fits ? '' : ' is-fail');
+    row.setAttribute('role', 'listitem');
+
+    const main = document.createElement('div');
+    main.className = 'tier-main';
+
+    const nameLine = document.createElement('div');
+    nameLine.className = 'tier-name-line';
+    const title = document.createElement('strong');
+    title.textContent = info.name;
+    nameLine.append(title);
+
+    const trackTag = document.createElement('span');
+    trackTag.className = 'tier-tag' + (ev.tier.tracked ? ' tracked' : '');
+    trackTag.textContent = ev.tier.tracked ? t.statusTracked : t.statusUntracked;
+    nameLine.append(trackTag);
+
+    if (isRec) {
+      const recTag = document.createElement('span');
+      recTag.className = 'tier-tag tracked';
+      recTag.textContent = t.badgeRecommended;
+      nameLine.append(recTag);
+    }
+
+    const limitLine = document.createElement('span');
+    limitLine.className = 'tier-limit num';
+    limitLine.textContent = info.limit;
+    main.append(nameLine, limitLine);
+
+    const right = document.createElement('div');
+    right.className = 'tier-right';
+    const price = document.createElement('strong');
+    price.className = 'tier-price num';
+    price.dir = 'ltr';
+    price.textContent = formatSGD(ev.tier.rateCents);
+
+    const status = document.createElement('span');
+    status.className = 'tier-status num ' + (ev.fits ? 'ok' : 'fail');
+    if (ev.fits) {
+      if (ev.margins.thicknessMm !== null) {
+        status.textContent = t.marginNote
+          .replace('{t}', String(ev.margins.thicknessMm))
+          .replace('{w}', formatWeight(ev.margins.weightG));
+      } else {
+        status.textContent = t.marginBulkyNote
+          .replace('{g}', String(ev.margins.linearMm))
+          .replace('{w}', formatWeight(ev.margins.weightG));
+      }
+    } else {
+      status.textContent = formatReason(ev.primaryReason, t);
+    }
+
+    right.append(price, status);
+    row.append(main, right);
+    return row;
+  });
+  list.replaceChildren(...rows);
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'sg-singpost-size', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:sg-singpost-size:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:sg-singpost-size:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function updateState(patch) {
+  state = normalizeParcelInput({ ...state, ...patch });
+  saveState();
+  render();
+}
+
+for (const btn of document.querySelectorAll('[data-preset]')) {
+  btn.onclick = () => {
+    const p = SINGPOST_PRESETS[btn.dataset.preset];
+    if (p) updateState(p);
+  };
+}
+
+el('unitToggle').onclick = () => {
+  updateState({ unitMode: state.unitMode === 'mmg' ? 'cmkg' : 'mmg' });
+};
+
+el('trackedToggle').onclick = () => {
+  updateState({ requireTracked: !state.requireTracked });
+};
+
+function bindDimensionControl(inputId, downId, upId, field, mmStep, cmStep, isWeight = false) {
+  const stepValue = dir => {
+    const delta = state.unitMode === 'cmkg' ? dir * cmStep : dir * mmStep;
+    updateState({ [field]: state[field] + delta });
+  };
+  el(downId).onclick = () => stepValue(-1);
+  el(upId).onclick = () => stepValue(1);
+  el(inputId).oninput = () => {
+    const raw = Number(el(inputId).value);
+    if (!Number.isFinite(raw) || raw <= 0) return;
+    const canonical = state.unitMode === 'cmkg' ? raw * (isWeight ? 1000 : 10) : raw;
+    updateState({ [field]: canonical });
+  };
+  el(inputId).onblur = () => syncUnitInputs();
+}
+
+bindDimensionControl('lenInput', 'lenDown', 'lenUp', 'lengthMm', 10, 10, false);
+bindDimensionControl('widInput', 'widDown', 'widUp', 'widthMm', 10, 10, false);
+bindDimensionControl('thkInput', 'thkDown', 'thkUp', 'thicknessMm', 1, 5, false);
+bindDimensionControl('wgtInput', 'wgtDown', 'wgtUp', 'weightG', 50, 100, true);
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = calculateSingPost(state);
+  const [L, W, T] = res.sortedDims;
+  const rec = res.recommended;
+  const tierText = rec ? tierInfo(rec.tier.id, t).name : t.outOfLimitTitle;
+  const priceText = rec ? formatSGD(rec.tier.rateCents) : '—';
+  const deliveryText = rec ? (rec.tier.delivery === 'letterbox' ? t.deliveryLetterbox : t.deliveryDoorstep) : '—';
+  const trackText = rec ? (rec.tier.tracked ? t.statusTracked : t.statusUntracked) : t.statusOverLimit;
+
+  const text = t.summaryTemplate
+    .replace('{l}', String(L))
+    .replace('{w}', String(W))
+    .replace('{t}', String(T))
+    .replace('{wgt}', formatWeight(state.weightG))
+    .replace('{tier}', tierText)
+    .replace('{price}', priceText)
+    .replace('{delivery}', deliveryText)
+    .replace('{track}', trackText);
+
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+      return;
+    }
+  } catch {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? t.copied : t.copyFallback);
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeParcelInput(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeParcelInput(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'sg-singpost-size-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
